@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/emotional-world-model/simulation.schema.json",
+  "title": "Emotional World Model Simulation",
+  "type": "object",
+  "required": ["facts", "actors", "scenarios", "unknowns"],
+  "properties": {
+    "facts": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "actors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "hypotheses"],
+        "properties": {
+          "name": { "type": "string" },
+          "hypotheses": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["state", "reason", "confidence"],
+              "properties": {
+                "state": { "type": "string" },
+                "reason": { "type": "string" },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Rough comparative confidence, not a calibrated probability."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["action", "trajectory", "tradeoffs"],
+        "properties": {
+          "action": { "type": "string" },
+          "trajectory": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["step", "emotional_update", "likely_behavior", "world_state_update"],
+              "properties": {
+                "step": { "type": "integer", "minimum": 1 },
+                "emotional_update": { "type": "string" },
+                "likely_behavior": { "type": "string" },
+                "world_state_update": { "type": "string" },
+                "branch_condition": { "type": "string" }
+              }
+            }
+          },
+          "tradeoffs": {
+            "type": "object",
+            "properties": {
+              "short_term": { "type": "string" },
+              "long_term": { "type": "string" },
+              "risks": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question", "impact"],
+        "properties": {
+          "question": { "type": "string" },
+          "impact": { "type": "string" }
+        }
+      }
+    }
+  }
+}
