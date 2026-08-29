@@ -10,6 +10,8 @@
 
 Large Emotional World Model (LEWM, arXiv:2512.24149) の考え方を、普段使っているコーディングエージェントでも試せる形にしました。
 
+論文の内容を先に読みたい場合は、[日本語の詳しい解説](docs/paper-ja.md) があります。
+
 たとえば、こんな相談で使います。
 
 - 上司に今提案するか、もう少し材料を揃えるか
@@ -102,8 +104,11 @@ FlutterでListViewのスクロール位置を保存する方法は？
 .
 ├── README.md
 ├── SKILL.md
+├── SKILL.ja.md
 ├── agents/
 │   └── emotional-world-model.md
+├── docs/
+│   └── paper-ja.md
 ├── schemas/
 │   └── simulation.schema.json
 ├── examples/
@@ -132,6 +137,8 @@ FlutterでListViewのスクロール位置を保存する方法は？
 ## 元になった研究
 
 Large Emotional World Model (LEWM) — arXiv:2512.24149
+
+詳しくは [論文解説](docs/paper-ja.md) を参照してください。
 
 このリポジトリは論文から着想を得た独立した実験で、著者による公式実装ではありません。
 
@@ -215,8 +222,11 @@ How do I preserve ListView scroll position in Flutter?
 .
 ├── README.md
 ├── SKILL.md
+├── SKILL.ja.md
 ├── agents/
 │   └── emotional-world-model.md
+├── docs/
+│   └── paper-ja.md
 ├── schemas/
 │   └── simulation.schema.json
 ├── examples/
@@ -237,5 +247,7 @@ The sub-agent simulates. The main agent decides.
 ## Research
 
 Large Emotional World Model (LEWM) — arXiv:2512.24149
+
+A Japanese walkthrough of the paper is available at [`docs/paper-ja.md`](docs/paper-ja.md).
 
 This is an independent experiment inspired by the paper, not an official implementation.
