@@ -1,253 +1,49 @@
 # Emotional World Model Skill
 
-[日本語](#日本語) / [English](#english)
+提案や交渉など、人の反応が結果を左右する相談を考えるためのAIエージェント向けスキルです。相手の受け取り方を複数の仮説に分け、各案を選んだ場合と何もしない場合の展開を比較します。
 
----
+## このリポジトリの内容
 
-# 日本語
+実装の中心はLLMに渡す指示文です。独自の学習済みモデルや、単体で起動するアプリではありません。
 
-人が関わる判断で、相手の反応をひとつに決めつけず、いくつかの可能性に分けて先を考えるためのSkillです。
+| ファイル | 内容 |
+|---|---|
+| [SKILL.md](SKILL.md) / [SKILL.ja.md](SKILL.ja.md) | 呼び出す条件と判断の手順 |
+| [agents/emotional-world-model.md](agents/emotional-world-model.md) | 反応の仮説と将来の展開を考えるサブエージェントの指示 |
+| [schemas/simulation.schema.json](schemas/simulation.schema.json) | 返却データのJSON Schema |
+| [examples](examples) | マネジメント・交渉の使用例 |
+| [evals/scenarios.md](evals/scenarios.md) | 評価に使う入力と期待動作 |
 
-Large Emotional World Model (LEWM, arXiv:2512.24149) の考え方を、普段使っているコーディングエージェントでも試せる形にしました。
+## 使い方
 
-論文の内容を先に読みたい場合は、[日本語の詳しい解説](docs/paper-ja.md) があります。
+リポジトリを取得し、使っているエージェントのスキル機構に合わせて `SKILL.md` を読み込ませます。必要に応じて別コンテキストのサブエージェントを起動し、`agents/emotional-world-model.md` の指示を渡せるよう設定してください。
 
-たとえば、こんな相談で使います。
-
-- 上司に今提案するか、もう少し材料を揃えるか
-- 反対している相手にどう話すか
-- 新しい施策を一気に進めるか、小さく試すか
-- 顧客が変更をどう受け取りそうか
-
-相手の感情を当てるSkillではありません。「こう受け取っているなら次はこう動くかもしれない」という仮説を複数出し、それぞれの先を比べます。
-
-## 仕組み
-
-```text
-Main Agent
-   ↓
-SKILL.md
-   ↓  人の反応が結果を左右するか？
-   ├─ No  → そのまま回答
-   └─ Yes
-        ↓
-Emotional World Model Sub-agent
-        ↓
-複数の反応仮説
-        ↓
-A / B / 何もしない場合を数手先まで比較
-        ↓
-Main Agent が最終判断
-```
-
-Skillは「いつこの考え方を使うか」を決めます。Sub-agentはシミュレーションだけを担当します。最終判断はMain Agentに残します。
-
-## インストール
-
-### いちばん簡単な方法
-
-このリポジトリをcloneします。
-
-```bash
+```sh
 git clone https://github.com/nomuman/emotional-world-model-skill.git
 ```
 
-使っているエージェントに `SKILL.md` を読み込ませ、必要になったら `agents/emotional-world-model.md` の指示で別コンテキストのSub-agentを実行するよう設定してください。
-
-エージェントごとにSkillやSub-agentの置き場所・呼び出し方が違うため、このリポジトリでは特定製品のディレクトリ構成に固定していません。
-
-### OpenAI APIのSkillsとして登録する
-
-OpenAI APIにはSkillを登録するAPIがあります。Skillはディレクトリ一式またはzipとしてアップロードできます。
-
-このリポジトリをSkill用のディレクトリとして整えたうえで、Skills APIから登録できます。APIの仕様は変更される可能性があるため、実際に登録するときはOpenAI公式のSkills API Referenceを確認してください。
-
-https://developers.openai.com/api/reference/python/resources/skills/methods/create
-
-### Codex / Claude Code / その他のエージェント
-
-このリポジトリの中心は `SKILL.md` と `agents/emotional-world-model.md` です。
-
-各エージェントで次の2点を設定できれば動かせます。
-
-1. `SKILL.md` を必要なときに参照できること
-2. Skillから別コンテキストのSub-agentを起動し、`agents/emotional-world-model.md` を渡せること
-
-製品ごとの正式なSkill/Sub-agent機構に合わせたインストーラーはまだ用意していません。対応方法が固まったものから追加する予定です。
-
-## 30秒で試す
-
-Skillを読み込ませた状態で、Main Agentにこう聞きます。
+相談例です。
 
 ```text
 新しい企画を上司に提案したい。
-今すぐ本実装の承認を取りにいくか、
-小さなPoCを提案するか、来週まで待つかで迷っている。
-それぞれどうなりそう？
+本実装の承認を求める、小さな実験を提案する、来週まで待つ、
+という3案について、相手の受け取り方を分けて比較して。
 ```
 
-この相談では人の反応が結果を左右するので、Skillの対象です。
+製品ごとのインストーラーやサブエージェントの自動登録処理はありません。JSON Schemaも返却形式の定義で、ホスト側の自動検証を実装するものではありません。
 
-Sub-agent側では、たとえば「慎重になっている」「興味はあるが判断材料が足りない」「単に余裕がない」といった仮説を分けます。そのうえで、各案を選んだ後に何が起きそうかを数手先まで比較します。
+## 判断の扱い
 
-逆に、次のような質問では呼ばない想定です。
+相手の内心は観測できないため、反応は事実と分けた仮説として扱います。固定した性格ラベルを残さず、観測した状況・行動・反応を材料にします。先の展開は基本的に3手程度まで比較し、最終判断はメインエージェントが行います。
 
-```text
-FlutterでListViewのスクロール位置を保存する方法は？
-```
+## 検証状況と限界
 
-人の反応を考える必要がないからです。
+`evals/scenarios.md` は評価シナリオと期待動作の一覧です。実行結果や比較実験の記録ではありません。通常のエージェントに比べて予測や意思決定が改善するかは未検証です。
 
-## ファイル構成
+今回のREADME更新では指示文、返却形式、評価資料を照合しました。モデルの呼び出しやホスト上での動作テストは実行していません。
 
-```text
-.
-├── README.md
-├── SKILL.md
-├── SKILL.ja.md
-├── agents/
-│   └── emotional-world-model.md
-├── docs/
-│   └── paper-ja.md
-├── schemas/
-│   └── simulation.schema.json
-├── examples/
-│   ├── management.md
-│   └── negotiation.md
-└── evals/
-    └── scenarios.md
-```
+Large Emotional World Model（LEWM、arXiv:2512.24149）から着想を得た独立した実験です。論文のモデルを学習・再実装したものでも、著者による公式実装でもありません。関連資料は [論文解説](docs/paper-ja.md) と [UI・UXでの使用例](docs/ui-ux-use-cases-ja.md) にあります。
 
-`SKILL.md` は呼び出し条件と手順、`agents/emotional-world-model.md` はSub-agentの役割、`simulation.schema.json` はSub-agentから返すデータ形式を定義しています。
+## ライセンス
 
-## 大事にしていること
-
-感情は事実ではなく仮説として扱います。
-
-「Aさんは怒りっぽい」のような人物ラベルは残しません。残すなら「この状況で、この働きかけをしたところ、こういう反応があった」という観測事実です。
-
-ひとつの未来を言い切るのではなく、A案、B案、何もしない場合を比べます。先を読みすぎると作り話が増えるので、基本は3手程度までにしています。
-
-## まだやっていないこと
-
-これはLEWMそのものを学習・再実装したモデルではありません。論文の「感情状態を挟んで未来を予測する」という考え方を、既存のLLMとSub-agentで試すための小さな実装です。
-
-今後は、感情状態を入れない通常のエージェントと比較し、本当に判断や予測が良くなるのかをevalで確認します。
-
-## 元になった研究
-
-Large Emotional World Model (LEWM) — arXiv:2512.24149
-
-詳しくは [論文解説](docs/paper-ja.md) を参照してください。
-
-このリポジトリは論文から着想を得た独立した実験で、著者による公式実装ではありません。
-
----
-
-# English
-
-A small agent skill for decisions where human reactions can change what happens next.
-
-It is inspired by the Large Emotional World Model (LEWM, arXiv:2512.24149). Instead of jumping straight from the current situation to a recommendation, it keeps several plausible reaction hypotheses alive and compares what may follow from each action.
-
-It is useful for management, negotiation, stakeholder alignment, persuasion, organizational decisions, and customer response. It is not meant to guess what someone is secretly feeling.
-
-## How it works
-
-```text
-Main Agent
-   ↓
-SKILL.md
-   ↓  Do human reactions materially affect the outcome?
-   ├─ No  → answer normally
-   └─ Yes
-        ↓
-Emotional World Model Sub-agent
-        ↓
-multiple reaction hypotheses
-        ↓
-compare A / B / no-op over a short horizon
-        ↓
-Main Agent makes the final decision
-```
-
-## Install
-
-Clone the repository:
-
-```bash
-git clone https://github.com/nomuman/emotional-world-model-skill.git
-```
-
-Load `SKILL.md` into your agent's skill or instruction system. When the skill decides a simulation is useful, run a separate sub-agent with `agents/emotional-world-model.md` as its instructions.
-
-Agent products differ in how they install skills and spawn sub-agents, so this repository does not assume one product-specific directory layout yet.
-
-### OpenAI Skills API
-
-OpenAI provides a Skills API that accepts skill files as a directory upload or zip bundle. This repository can be packaged and registered through that API. Check the current API reference before installing because the interface may change:
-
-https://developers.openai.com/api/reference/python/resources/skills/methods/create
-
-### Codex, Claude Code, and other agents
-
-The portable contract is simple:
-
-1. Make `SKILL.md` available to the main agent.
-2. Allow it to start a separate context using `agents/emotional-world-model.md` when the routing conditions match.
-
-Product-specific installers are not included yet. They can be added once each integration is tested against the product's current skill and sub-agent behavior.
-
-## Quick test
-
-Ask the main agent:
-
-```text
-I want to propose a new project to my manager.
-Compare asking for full approval now, proposing a small reversible pilot,
-and waiting another week. What is likely to happen in each case?
-```
-
-This should trigger the skill because another person's reaction materially affects the result.
-
-A question such as this should not trigger it:
-
-```text
-How do I preserve ListView scroll position in Flutter?
-```
-
-## Files
-
-```text
-.
-├── README.md
-├── SKILL.md
-├── SKILL.ja.md
-├── agents/
-│   └── emotional-world-model.md
-├── docs/
-│   └── paper-ja.md
-├── schemas/
-│   └── simulation.schema.json
-├── examples/
-│   ├── management.md
-│   └── negotiation.md
-└── evals/
-    └── scenarios.md
-```
-
-`SKILL.md` defines routing and procedure. `agents/emotional-world-model.md` defines the simulator. `schemas/simulation.schema.json` defines the return format.
-
-## Rules
-
-Treat emotions as hypotheses, not facts. Do not turn observations into permanent personality labels. Compare alternatives rather than producing one confident future. Keep simulations short; three transitions is usually enough.
-
-The sub-agent simulates. The main agent decides.
-
-## Research
-
-Large Emotional World Model (LEWM) — arXiv:2512.24149
-
-A Japanese walkthrough of the paper is available at [`docs/paper-ja.md`](docs/paper-ja.md).
-
-This is an independent experiment inspired by the paper, not an official implementation.
+このリポジトリにはコード・指示文全体のライセンスを設定していません。
