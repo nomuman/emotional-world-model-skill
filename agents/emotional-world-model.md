@@ -25,7 +25,7 @@ Represent a transition as:
 
 ## Output contract
 
-Return JSON compatible with `schemas/simulation.schema.json`.
+Return JSON compatible with `schemas/simulation.schema.json`. Include an observed fact, an actor and at least one concrete tradeoff for each action. When the input lacks an actor or a fact, return a clarification question to the main agent before drafting the simulation.
 
 ## Useful questions to ask internally
 
