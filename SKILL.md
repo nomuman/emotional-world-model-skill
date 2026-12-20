@@ -1,3 +1,8 @@
+---
+name: emotional-world-model-skill
+description: "Compare possible responses to a proposal, negotiation or workplace decision. Use when the next step depends on another person’s reaction and the available evidence is incomplete."
+---
+
 # Emotional World Model Skill
 
 Use this skill when a task involves human reactions, negotiation, management, persuasion, stakeholder alignment, organizational dynamics, conflict, customer response, or other situations where emotions may change future actions.
@@ -39,21 +44,35 @@ Do not invoke for pure coding, factual lookup, deterministic calculations, or ta
 - Avoid pseudo-precision. Confidence values are comparative estimates, not calibrated probabilities unless a calibrated model exists.
 - If evidence is weak, say so and keep multiple plausible branches alive.
 
+If no actor or observed fact is available, ask one question that could change the decision. Leave the simulation pending. If the host has no separate agent, apply the steps directly and identify the result as a single review.
+
 ## Suggested sub-agent input
 
 ```json
 {
-  "context": "...",
-  "actors": ["..."],
-  "goals": ["..."],
-  "constraints": ["..."],
-  "candidate_actions": ["..."],
-  "observations": ["..."],
-  "unknowns": ["..."],
-  "horizon": 3
+  "context": "A proposal for the next planning meeting",
+  "actors": [
+    "Manager reviewing the proposal"
+  ],
+  "goals": [
+    "Find out what the decision requires"
+  ],
+  "constraints": [
+    "There is no estimate yet."
+  ],
+  "candidate_actions": [
+    "Ask for full approval",
+    "Propose a one-day trial",
+    "Wait a week"
+  ],
+  "observations": [
+    "The manager asked how many development days remain this month."
+  ],
+  "unknowns": [
+    "Which decision depends on the estimate?"
+  ],
+  "horizon": 1
 }
 ```
 
-## Expected return
-
-The sub-agent should return data compatible with `schemas/simulation.schema.json`.
+Give each action at least one short-term effect, long-term effect or concrete risk in `tradeoffs`. Follow the [output schema](schemas/simulation.schema.json). See the [worked example in Japanese](examples/proposal.json).

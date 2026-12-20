@@ -1,3 +1,8 @@
+---
+name: emotional-world-model-skill
+description: "提案や交渉で相手の反応が判断を左右するときに使う。観察した事実と仮説を整理し、動く場合と待つ場合を比較する。"
+---
+
 # Emotional World Model Skill 日本語版
 
 人の反応によって結果が変わる相談で使う。
@@ -40,19 +45,35 @@
 - 根拠が弱い場合は、複数の可能性を残す。
 - confidenceは厳密な確率ではない。比較の目安として扱う。
 
+相手や観測事実が一つも分からない場合は、判断を変えそうな質問を一つ返す。出力欄を埋めるために人物や出来事を作らない。別のエージェントを使えない環境では、同じ手順で検討し、単独で整理したことを示す。
+
 ## Sub-agentへの入力例
 
 ```json
 {
-  "context": "...",
-  "actors": ["..."],
-  "goals": ["..."],
-  "constraints": ["..."],
-  "candidate_actions": ["..."],
-  "observations": ["..."],
-  "unknowns": ["..."],
-  "horizon": 3
+  "context": "来週の企画会議に向けた提案",
+  "actors": [
+    "提案を受ける上司"
+  ],
+  "goals": [
+    "次の判断に必要な情報を確認する"
+  ],
+  "constraints": [
+    "見積もりは未作成"
+  ],
+  "candidate_actions": [
+    "本実装の承認を求める",
+    "1日分の試作を提案する",
+    "来週まで待つ"
+  ],
+  "observations": [
+    "前回の会議で、上司は今月使える開発日数を尋ねた。"
+  ],
+  "unknowns": [
+    "日数は何を決めるための情報か。"
+  ],
+  "horizon": 1
 }
 ```
 
-Sub-agentの返却形式は `schemas/simulation.schema.json` に合わせる。
+各案の `tradeoffs` に短期の影響、長期の影響、具体的なリスクのうち一つ以上を記す。[返却形式](schemas/simulation.schema.json)と[回答例](examples/proposal.json)を参照。

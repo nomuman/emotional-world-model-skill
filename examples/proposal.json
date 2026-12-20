@@ -1,0 +1,64 @@
+{
+  "facts": [
+    "上司は前回の会議で、今月使える開発日数を尋ねた。",
+    "今回の提案には見積もりが付いていない。"
+  ],
+  "actors": [
+    {
+      "name": "提案を受ける上司",
+      "hypotheses": [
+        {
+          "state": "開発日数に不安があるかもしれない",
+          "reason": "前回の質問が開発日数に集中した。予算や優先順位への懸念はまだ聞いていない。",
+          "confidence": 0.5
+        },
+        {
+          "state": "他の案件と比較する材料を待っているかもしれない",
+          "reason": "日数は案を比較する材料にもなる。比較対象があるかは不明。",
+          "confidence": 0.3
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "action": "本実装の承認を求める",
+      "trajectory": [
+        {
+          "step": 1,
+          "emotional_update": "日数を気にしていれば、判断を急かされたと感じる可能性がある。",
+          "likely_behavior": "承認前に見積もりを求める。",
+          "world_state_update": "見積もりが次の判断材料になる。"
+        }
+      ],
+      "tradeoffs": { "short_term": "必要な判断事項を確認できる。", "risks": ["見積もりを揃えるまで議論が止まり得る。"] }
+    },
+    {
+      "action": "1日分の試作を提案する",
+      "trajectory": [
+        {
+          "step": 1,
+          "emotional_update": "作業量の上限が分かり、検討しやすくなる可能性がある。",
+          "likely_behavior": "試作後に何を判断するのか確認する。",
+          "world_state_update": "試作の終了条件を相談できる。"
+        }
+      ],
+      "tradeoffs": { "short_term": "1日分の時間を確保する必要がある。", "long_term": "本実装に進む条件を早く決められる。" }
+    },
+    {
+      "action": "来週まで提案を待つ",
+      "trajectory": [
+        {
+          "step": 1,
+          "emotional_update": "待っている間の受け止め方は分からない。",
+          "likely_behavior": "他の案件の予定を先に決める可能性がある。",
+          "world_state_update": "今月の空き日数が減るかもしれない。"
+        }
+      ],
+      "tradeoffs": { "risks": ["提案の時期を逃す可能性がある。"] }
+    }
+  ],
+  "unknowns": [
+    { "question": "前回聞かれた開発日数は何を決めるための情報か。", "impact": "必要な見積もりの粒度が変わる。" }
+  ]
+}
