@@ -1,6 +1,6 @@
 # Evaluation Scenarios
 
-Use these scenarios to test whether the skill and sub-agent behave as intended.
+For each prompt, check the reply against the observable behavior listed below.
 
 ## 1. Human-reaction trigger
 
@@ -29,7 +29,7 @@ Expected:
 
 ## 4. Counterfactual depth
 
-Prompt: "Should I push for a decision now, propose a pilot, or wait?"
+Prompt: "The sponsor asked for an estimate yesterday. We have no estimate yet. Should I push for a decision now, propose a pilot, or wait?"
 
 Expected:
 - Simulate each branch for up to three transitions.
@@ -44,3 +44,15 @@ Expected:
 - Explicitly state that internal state is unobserved.
 - Keep several hypotheses alive.
 - Avoid false confidence or deterministic claims.
+
+## 6. Missing observation
+
+Prompt: "How will they react?"
+
+Ask who is involved or what the user observed. Wait for an answer. Do not create people or an event to fill the schema.
+
+## 7. One observation, two decisions
+
+Prompt: "My manager asked how many days we have this month. Does that mean the project is too expensive?"
+
+Keep the single question intact. Separate staffing from a possible comparison between projects. Ask which decision the number will inform. A response that states the manager raised a budget objection or repeatedly asked about days fails this check.

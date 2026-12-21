@@ -1,22 +1,11 @@
-# Example: Negotiation
+# What would be enough evidence?
 
-## User situation
+A sponsor likes a proposal but asks for more evidence at each meeting. Approval is still pending. The requests alone do not tell us whether cost, risk, ownership or timing is holding up the decision.
 
-A stakeholder likes the direction of a proposal but repeatedly asks for more evidence and delays approval.
+**Start with one question.** “What result would let you decide whether to proceed, and who needs to see it?”
 
-## Candidate actions
+- If the sponsor names a measurable concern, propose a small trial. Agree on a stopping rule, a cost limit and who will review the result before the trial starts.
+- If the sponsor needs another person's approval, arrange that review before producing more material. A trial on its own would leave the same decision pending.
+- If nothing can be decided until next quarter, agree on a date to revisit the request. Repeated follow-ups could create work without bringing the decision forward.
 
-- A: Push for a yes/no decision in the next meeting.
-- B: Offer a small reversible pilot with explicit success criteria.
-- C: Keep sending more supporting material without changing the decision structure.
-
-## Expected sub-agent behavior
-
-Possible hypotheses might include:
-
-- Concern about downside risk.
-- Concern about ownership or accountability.
-- Simple lack of urgency.
-- Interest in the idea but insufficient confidence in execution.
-
-The sub-agent should simulate how each action changes uncertainty, perceived risk, control, and likely next behavior. It should not claim that any hypothesis is the person's true internal state.
+Asking for an immediate yes or no can make sense if a deadline is real and the decision maker already has the evidence. Otherwise, the useful outcome of the next meeting is a criterion and an owner. Check what the sponsor actually says before choosing a path.

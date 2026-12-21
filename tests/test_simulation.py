@@ -49,11 +49,10 @@ class SimulationTest(unittest.TestCase):
         self.validator.validate({**self.example, "unknowns": []})
 
 
-
 class CheckOutputTest(unittest.TestCase):
-    def run_check(self, payload):
+    def run_check(self, payload, *args):
         return subprocess.run(
-            [sys.executable, "-B", ROOT / "scripts/check_output.py", "-"],
+            [sys.executable, "-B", ROOT / "scripts/check_output.py", "-", *args],
             input=payload, text=True, capture_output=True, timeout=15,
         )
 
@@ -73,6 +72,63 @@ class CheckOutputTest(unittest.TestCase):
         self.assertIn("facts", result.stderr)
         self.assertIn("actors[0].hypotheses[1].confidence", result.stderr)
         self.assertNotIn("private text", result.stdout + result.stderr)
+
+    def test_input_problems_have_distinct_value_free_diagnostics(self):
+        for payload, hint in (
+            ('{"private-key":1,"private-key":2}', "duplicate"),
+            ('{"private-key":1e999}', "finite"),
+            ('{"private-key":}', "line 1"),
+        ):
+            result = self.run_check(payload)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(hint, result.stderr.lower())
+            self.assertNotIn("private-key", result.stderr)
+
+    def test_review_points_to_repeated_explanations_and_out_of_order_steps(self):
+        sample = read_json("examples/proposal.json")
+        actor = sample["actors"][0]
+        actor["name"] = "private name"
+        actor["hypotheses"] = [actor["hypotheses"][0]] * 2
+        first = sample["scenarios"][0]
+        first["action"] = "private action"
+        first["trajectory"] = [first["trajectory"][0]] * 2
+        sample["scenarios"] = [first, first]
+        ordinary = self.run_check(json.dumps(sample))
+        review = self.run_check(json.dumps(sample), "--review")
+        self.assertEqual(ordinary.returncode, 0)
+        self.assertNotIn("hypotheses", ordinary.stdout)
+        self.assertEqual(review.returncode, 0)
+        self.assertIn("actors[0].hypotheses", review.stdout)
+        self.assertIn("scenarios[0].trajectory[1].step", review.stdout)
+        self.assertIn("scenarios[1].action", review.stdout)
+        self.assertNotIn("private", review.stdout + review.stderr)
+
+    def test_review_distinguishes_shared_actions_and_repeated_explanations(self):
+        sample = read_json("examples/proposal.json")
+        clean = self.run_check(json.dumps(sample), "--review")
+        self.assertEqual(clean.returncode, 0, clean.stderr)
+        self.assertNotIn("Review", clean.stdout)
+        states = sample["actors"][0]["hypotheses"]
+        states.append({**states[0], "state": states[0]["state"] + " "})
+        second = sample["scenarios"][1]
+        second["action"] = " " + sample["scenarios"][0]["action"]
+        result = self.run_check(json.dumps(sample), "--review")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("repeats an explanation", result.stdout)
+        self.assertIn("scenarios[1].action repeats", result.stdout)
+        self.assertNotIn(second["action"].strip(), result.stdout)
+
+    def test_review_leaves_missing_evidence_for_a_person_to_check(self):
+        sample = read_json("examples/proposal.json")
+        sample["unknowns"] = []
+        sample["actors"][0]["hypotheses"] = sample["actors"][0]["hypotheses"][:1]
+        sample["scenarios"] = sample["scenarios"][:1]
+        result = self.run_check(json.dumps(sample), "--review")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("one explanation", result.stdout)
+        self.assertIn("one action", result.stdout)
+        self.assertIn("unknowns", result.stdout)
+        self.assertNotIn(sample["facts"][0], result.stdout)
 
     def test_invalid_json_does_not_echo_input(self):
         for text in ('{"facts": [private]}', '{"facts": NaN}', '{"a":1,"a":2}'):
