@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import unittest
 from copy import deepcopy
 from pathlib import Path
@@ -45,3 +47,38 @@ class SimulationTest(unittest.TestCase):
 
     def test_unknowns_can_be_empty(self):
         self.validator.validate({**self.example, "unknowns": []})
+
+
+
+class CheckOutputTest(unittest.TestCase):
+    def run_check(self, payload):
+        return subprocess.run(
+            [sys.executable, "-B", ROOT / "scripts/check_output.py", "-"],
+            input=payload, text=True, capture_output=True, timeout=15,
+        )
+
+    def test_valid_stdin_reports_counts(self):
+        example = read_json("examples/proposal.json")
+        result = self.run_check(json.dumps(example))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("3 scenarios", result.stdout)
+        self.assertNotIn(example["actors"][0]["name"], result.stdout)
+
+    def test_validation_lists_locations_without_values(self):
+        example = read_json("examples/proposal.json")
+        example["facts"] = []
+        example["actors"][0]["hypotheses"][1]["confidence"] = "private text"
+        result = self.run_check(json.dumps(example))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("facts", result.stderr)
+        self.assertIn("actors[0].hypotheses[1].confidence", result.stderr)
+        self.assertNotIn("private text", result.stdout + result.stderr)
+
+    def test_invalid_json_does_not_echo_input(self):
+        for text in ('{"facts": [private]}', '{"facts": NaN}', '{"a":1,"a":2}'):
+            with self.subTest(text=text):
+                result = self.run_check(text)
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn("private", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn("JSON", result.stderr)
