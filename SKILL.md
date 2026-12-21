@@ -5,11 +5,7 @@ description: "Compare possible responses to a proposal, negotiation or workplace
 
 # Emotional World Model Skill
 
-Use this skill when a task involves human reactions, negotiation, management, persuasion, stakeholder alignment, organizational dynamics, conflict, customer response, or other situations where emotions may change future actions.
-
-## Goal
-
-Improve decision support by treating emotion as a state variable in the transition from the current situation to possible future states.
+A manager asks how many days the team can spend on a proposal. A staffing limit and a comparison with a competing project would call for different estimates. Identify the evidence for each interpretation and what would change the next move.
 
 ## When to invoke the sub-agent
 

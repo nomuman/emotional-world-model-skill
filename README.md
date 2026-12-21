@@ -4,21 +4,22 @@
 
 このスキルは、実際に聞いた言葉と、そこから考えられる解釈を分けて提案の出し方を比べます。[回答例](examples/proposal.json) では、承認を求める、1日だけ試す、来週まで待つ、の3案を比較しました。次に確かめたいのは、開発日数を何の判断に使うかです。
 
-## このリポジトリの内容
+## 相談を始める前に
 
-エージェント向けの指示文、出力形式、検査用の例を収録しています。
+話した相手は「開発担当」「上司」などの役割名で書き、個人名や顧客名を外します。回答を見たら、どの発言が各仮説の根拠になっているか確認してください。
 
 | ファイル | 内容 |
 |---|---|
 | [SKILL.md](SKILL.md) / [SKILL.ja.md](SKILL.ja.md) | 呼び出す条件と判断の手順 |
 | [agents/emotional-world-model.md](agents/emotional-world-model.md) | 反応の仮説と将来の展開を考えるサブエージェントの指示 |
 | [schemas/simulation.schema.json](schemas/simulation.schema.json) | 返却データのJSON Schema |
+| [scripts/check_output.py](scripts/check_output.py) | 相談内容を表示せず、形式の誤りを報告するツール |
 | [examples](examples) | マネジメント・交渉の使用例 |
 | [evals/scenarios.md](evals/scenarios.md) | 評価に使う入力と期待動作 |
 
 ## 使い方
 
-Skills CLIを使う場合は次のコマンドで導入できます。手動なら `SKILL.md`、`agents/`、`schemas/`、`examples/` を同じフォルダにまとめます。
+Skills CLIを使う場合は次のコマンドで導入できます。手動なら `SKILL.md`、`agents/`、`schemas/`、`scripts/`、`examples/` を同じフォルダにまとめます。
 
 ```sh
 npx skills add nomuman/emotional-world-model-skill --skill emotional-world-model-skill
@@ -40,15 +41,25 @@ $emotional-world-model-skill 新しい企画を提案したいです。
 
 [出力形式](schemas/simulation.schema.json) は、観察事実と登場人物を各1件以上、各案の短期・長期の影響または具体的なリスクを1件以上求めます。以前の出力に空の配列や空白だけの理由があれば、観測した内容を確認し直してください。
 
+リポジトリのルートで次のコマンドを実行します。`examples/proposal.json` を手元のファイルに置き換えても使えます。初回は `uv` が依存パッケージを取得します。
+
 ```sh
-uv run --no-project --with 'jsonschema>=4.18,<5' python -B -m unittest discover -s tests -v
+uv run --no-project --python 3.11 --with jsonschema==4.26.0 python -B scripts/check_output.py examples/proposal.json
+```
+
+見本では `Valid format. Checked 3 scenarios.` と表示されます。入力に `-` を指定すると標準入力から読みます。数値の範囲や必須項目に誤りがある場合、`$.actors[0].hypotheses[1].confidence` のように場所を示します。入力値は表示しません。終了コードは正常時が0、形式の不一致が1、ファイルやJSONの読み取りエラーが2です。
+
+テストを実行する場合は次のコマンドを使います。
+
+```sh
+uv run --no-project --python 3.11 --with jsonschema==4.26.0 python -B -m unittest discover -s tests -v
 ```
 
 テストで分かるのは記録の形式までです。実際の反応を予測できるかは未検証です。[評価シナリオ](evals/scenarios.md) には人が確認する観点をまとめています。
 
 ## 着想元
 
-Large Emotional World Model（LEWM、arXiv:2512.24149）から着想を得た独立した実験です。論文のモデルを学習・再実装したものでも、著者による公式実装でもありません。関連資料は [論文解説](docs/paper-ja.md) と [UI・UXでの使用例](docs/ui-ux-use-cases-ja.md) にあります。
+[Large Emotional World Model](https://arxiv.org/abs/2512.24149v2)（LEWM）から着想を得た独立した実験です。論文のモデルを学習・再実装したものでも、著者による公式実装でもありません。関連資料は [論文解説](docs/paper-ja.md) と [UI・UXでの使用例](docs/ui-ux-use-cases-ja.md) にあります。
 
 ## ライセンス
 
