@@ -12,17 +12,21 @@ from jsonschema import Draft202012Validator
 SCHEMA = Path(__file__).resolve().parents[1] / "schemas/simulation.schema.json"
 
 
+class InputProblem(ValueError):
+    pass
+
+
 def unique_object(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError("Duplicate key")
+        raise InputProblem("Duplicate JSON key. Keep one value per field.")
     return result
 
 
 def finite_number(text):
     number = float(text)
     if not math.isfinite(number):
-        raise ValueError("Non-finite number")
+        raise InputProblem("JSON numbers must be finite.")
     return number
 
 
@@ -37,12 +41,44 @@ def describe(error):
         return f"{path} needs a short-term effect, long-term effect or risk"
     if error.validator == "pattern":
         return f"{path} cannot be blank"
-    return f"{path} requires {error.validator} {error.validator_value}"
+    if error.validator == "minItems":
+        return f"{path} needs at least one item"
+    if error.validator == "type":
+        return f"{path} must have type {error.validator_value}"
+    if error.validator in ("minimum", "maximum"):
+        return f"{path} is outside the allowed range ({error.validator} {error.validator_value})"
+    return f"{path} does not match the schema"
+
+
+def review(data):
+    for index, actor in enumerate(data["actors"]):
+        states = {item["state"].strip() for item in actor["hypotheses"]}
+        field = f"$.actors[{index}].hypotheses"
+        if len(states) == 1:
+            yield f"{field} has one explanation. Could a different constraint fit the same facts?"
+        elif len(states) < len(actor["hypotheses"]):
+            yield f"{field} repeats an explanation. Check the evidence for each alternative."
+
+    actions = {}
+    for index, scenario in enumerate(data["scenarios"]):
+        field = f"$.scenarios[{index}]"
+        first = actions.setdefault(scenario["action"].strip(), index)
+        if first != index:
+            yield f"{field}.action repeats $.scenarios[{first}].action. Compare the consequences."
+        for position, entry in enumerate(scenario["trajectory"]):
+            if entry["step"] != position + 1:
+                yield f"{field}.trajectory[{position}].step is out of sequence. Check the order from 1."
+    if len(actions) == 1:
+        yield "$.scenarios has one action. Would waiting change the outcome?"
+    if not data["unknowns"]:
+        yield "$.unknowns is empty. Is there a question that could change the decision?"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", help="JSON file or - for standard input")
+    parser.add_argument("--review", action="store_true",
+                        help="flag repeated options, missing comparisons and step order without printing input values")
     args = parser.parse_args()
     try:
         text = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8")
@@ -50,8 +86,12 @@ def main():
                           parse_float=finite_number)
     except json.JSONDecodeError as error:
         parser.error(f"Invalid JSON at line {error.lineno}, column {error.colno}")
-    except (OSError, ValueError, RecursionError):
-        parser.error("Check the UTF-8 JSON input for read errors, duplicate keys or invalid numbers")
+    except InputProblem as error:
+        parser.error(str(error))
+    except (OSError, UnicodeError):
+        parser.error("Cannot read the input. Check the file and its UTF-8 encoding.")
+    except (ValueError, RecursionError):
+        parser.error("Check JSON nesting and number sizes.")
 
     validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
     issues = dict.fromkeys(describe(error) for error in validator.iter_errors(data))
@@ -60,6 +100,9 @@ def main():
             print(issue, file=sys.stderr)
         return 1
     print(f"Valid format. Checked {len(data['scenarios'])} scenarios.")
+    if args.review:
+        for issue in review(data):
+            print(f"Review {issue}")
     return 0
 
 

@@ -17,30 +17,14 @@ Invoke `agents/emotional-world-model.md` when all of the following are true:
 
 Do not invoke for pure coding, factual lookup, deterministic calculations, or tasks where human reaction is irrelevant.
 
-## Procedure
+## Compare the choices
 
-1. Extract the observable world state: actors, goals, constraints, known facts, candidate actions, and unknowns.
-2. Separate facts from inferred mental states.
-3. Ask the Emotional World Model sub-agent to generate multiple emotional hypotheses rather than one definitive label.
-4. Simulate at least three options when possible: Action A, Action B, and no-op/status quo.
-5. Roll each branch forward for up to three transitions:
-   - action
-   - possible emotional update
-   - likely behavior
-   - resulting world-state update
-6. Return uncertainties and evidence gaps explicitly.
-7. Let the main agent make the final recommendation using the simulation plus all non-emotional constraints.
+1. List roles, constraints and observations. Preserve the wording and frequency of the original event. If a role or observation is missing, ask one question that could change the advice and wait for evidence.
+2. Where the facts support more than one explanation, identify what would distinguish them. A staffing question could be about free days or project priority. Avoid fixed personality labels.
+3. Compare the proposed action with a real alternative and the cost of waiting. Trace up to three steps per choice. For each step, connect a possible interpretation to an observable response and a consequence for the decision.
+4. Combine the comparison with costs, timing and technical constraints. The main agent recommends the next move. Include one question the user could ask and how different answers would change that move. If no separate agent is available, perform the comparison directly and say so.
 
-## Guardrails
-
-- Never present inferred emotions as facts.
-- Prefer situational hypotheses over fixed personality labels.
-- Do not store claims such as "Person X is angry" or "Person Y is difficult" as durable facts.
-- If memory is used, store observed transitions: context -> action -> observed response.
-- Avoid pseudo-precision. Confidence values are comparative estimates, not calibrated probabilities unless a calibrated model exists.
-- If evidence is weak, say so and keep multiple plausible branches alive.
-
-If no actor or observed fact is available, ask one question that could change the decision. Leave the simulation pending. If the host has no separate agent, apply the steps directly and identify the result as a single review.
+Treat `confidence` as a rough comparison. Avoid probability claims. In authorized notes, keep the situation, the action taken and the observed response. Keep inferred feelings out of the factual record.
 
 ## Suggested sub-agent input
 
