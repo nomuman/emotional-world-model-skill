@@ -55,7 +55,7 @@ def review(data):
         states = {item["state"].strip() for item in actor["hypotheses"]}
         field = f"$.actors[{index}].hypotheses"
         if len(states) == 1:
-            yield f"{field} has one explanation. Could a different constraint fit the same facts?"
+            yield f"{field} has one explanation. Check for other constraints."
         elif len(states) < len(actor["hypotheses"]):
             yield f"{field} repeats an explanation. Check the evidence for each alternative."
 
@@ -67,31 +67,33 @@ def review(data):
             yield f"{field}.action repeats $.scenarios[{first}].action. Compare the consequences."
         for position, entry in enumerate(scenario["trajectory"]):
             if entry["step"] != position + 1:
-                yield f"{field}.trajectory[{position}].step is out of sequence. Check the order from 1."
+                yield f"{field}.trajectory[{position}].step should be {position + 1}. Renumber from here."
+                break
     if len(actions) == 1:
-        yield "$.scenarios has one action. Would waiting change the outcome?"
+        yield "$.scenarios has one action. Consider the cost of waiting."
     if not data["unknowns"]:
-        yield "$.unknowns is empty. Is there a question that could change the decision?"
+        yield "$.unknowns is empty. Check for missing facts that affect the decision."
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("input", help="JSON file or - for standard input")
     parser.add_argument("--review", action="store_true",
                         help="flag repeated options, missing comparisons and step order without printing input values")
     args = parser.parse_args()
     try:
-        text = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8")
+        raw = sys.stdin.buffer.read() if args.input == "-" else Path(args.input).read_bytes()
+        text = raw.decode("utf-8-sig")
         data = json.loads(text, object_pairs_hook=unique_object, parse_constant=finite_number,
                           parse_float=finite_number)
     except json.JSONDecodeError as error:
-        parser.error(f"Invalid JSON at line {error.lineno}, column {error.colno}")
+        parser.exit(2, f"Invalid JSON at line {error.lineno}, column {error.colno}.\n")
     except InputProblem as error:
-        parser.error(str(error))
+        parser.exit(2, f"{error}\n")
     except (OSError, UnicodeError):
-        parser.error("Cannot read the input. Check the file and its UTF-8 encoding.")
+        parser.exit(2, "Cannot read the input. Check the file and its UTF-8 encoding.\n")
     except (ValueError, RecursionError):
-        parser.error("Check JSON nesting and number sizes.")
+        parser.exit(2, "Check JSON nesting and number sizes.\n")
 
     validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
     issues = dict.fromkeys(describe(error) for error in validator.iter_errors(data))
