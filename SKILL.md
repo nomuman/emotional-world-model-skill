@@ -26,6 +26,12 @@ Do not invoke for pure coding, factual lookup, deterministic calculations, or ta
 
 Treat `confidence` as a rough comparison. Avoid probability claims. In authorized notes, keep the situation, the action taken and the observed response. Keep inferred feelings out of the factual record.
 
+## Reply to the user
+
+Start with a sentence they could use in the conversation. Give the decision that would change with each plausible answer. If they want a comparison, state each option's tradeoff once. Keep the simulation JSON and confidence scores out of the reply unless requested.
+
+> “What will you decide once you know the number of days?” If the manager needs available capacity, bring this month's team calendar. If they are choosing between projects, estimate each one against the same scope.
+
 ## Suggested sub-agent input
 
 ```json

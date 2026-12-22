@@ -130,6 +130,36 @@ class CheckOutputTest(unittest.TestCase):
         self.assertIn("unknowns", result.stdout)
         self.assertNotIn(sample["facts"][0], result.stdout)
 
+    def test_input_with_a_byte_order_mark_matches_a_plain_file(self):
+        raw = json.dumps(read_json("examples/proposal.json"), ensure_ascii=False)
+        plain = self.run_check(raw)
+        marked = self.run_check("\ufeff" + raw)
+        self.assertEqual(marked.returncode, 0)
+        self.assertEqual(plain.stdout, marked.stdout)
+        self.assertEqual(plain.stderr, marked.stderr)
+
+    def test_invalid_stdin_bytes_fail_without_repeating_the_input(self):
+        raw = json.dumps(read_json("examples/proposal.json")).encode()
+        invalid = raw.replace(b'"facts": [', b'"facts": ["private\xff", ', 1)
+        self.assertNotEqual(raw, invalid)
+        result = subprocess.run(
+            [sys.executable, "-B", ROOT / "scripts/check_output.py", "-"],
+            input=invalid, capture_output=True, timeout=15,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"UTF-8", result.stderr)
+        self.assertEqual(len(result.stderr.splitlines()), 1)
+        self.assertNotIn(b"private", result.stderr + result.stdout)
+
+    def test_shifted_steps_have_one_correction_per_action(self):
+        sample = read_json("examples/proposal.json")
+        step = sample["scenarios"][0]["trajectory"][0]
+        sample["scenarios"][0]["trajectory"] = [{**step, "step": n} for n in (2, 3, 4)]
+        result = self.run_check(json.dumps(sample), "--review")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("trajectory[0].step", result.stdout)
+        self.assertEqual(result.stdout.count("$.scenarios[0].trajectory"), 1)
+
     def test_invalid_json_does_not_echo_input(self):
         for text in ('{"facts": [private]}', '{"facts": NaN}', '{"a":1,"a":2}'):
             with self.subTest(text=text):
