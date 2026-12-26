@@ -122,6 +122,8 @@ def observation(scenarios):
             split = n, list(groups.values())
 
     scope = f"{horizon} shared step{'s' if horizon != 1 else ''}."
+    if any(len(path) > horizon for path in paths):
+        scope += " Later steps excluded. Align time units and extend shorter paths before comparing further."
     if split is None:
         return f"No split by predicted reply across {scope} What else could you observe?"
     n, groups = split

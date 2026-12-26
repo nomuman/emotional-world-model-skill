@@ -271,3 +271,17 @@ class CheckOutputTest(unittest.TestCase):
         self.assertEqual(self.run_check(json.dumps(sample), "--observe").returncode, 2)
         sample["scenarios"] = sample["scenarios"][1:2]
         self.assertEqual(self.run_check(json.dumps(sample), "--observe").returncode, 2)
+
+    def test_out_of_scope_steps_prompt_alignment_with_or_without_a_split(self):
+        sample = read_json("examples/proposal.json")
+        path = sample["scenarios"][0]["trajectory"]
+        self.assertNotIn("Align", self.run_check(json.dumps(sample), "--observe").stdout)
+        path.append(dict(path[0], step=2, likely_behavior="private"))
+        for merged in [False, True]:
+            if merged:
+                for scenario in sample["scenarios"]:
+                    scenario["trajectory"][0]["likely_behavior"] = "same"
+            result = self.run_check(json.dumps(sample), "--observe")
+            self.assertIn("Later steps excluded", result.stdout)
+            self.assertIn("Align", result.stdout)
+            self.assertNotIn("private", result.stdout)
