@@ -6,6 +6,20 @@
 
 空きの確認なら担当者の予定を、企画の比較なら同じ範囲での見積もりを用意します。このスキルは、相手への聞き方と返事に応じた行動を提案します。
 
+## 同じ「いいよ」から、別の結果を想像していないか
+
+[uv](https://docs.astral.sh/uv/) を使う場合はリポジトリ直下で次を実行します。初回は環境の取得に通信が必要です。
+
+```sh
+uv run --isolated --python 3.11 --with jsonschema==4.26.0 python -B scripts/check_output.py examples/proposal.json --fork 0 1
+```
+
+見本の最初の二案は1手目で返事も結果も分かれます。自分のファイルで試すときは、両案の返事を「いいよ」にそろえてみてください。結果だけが違うなら、「着手していい、という意味ですか。予算も決まりましたか」と、行動を変える条件を一つ確かめます。
+
+Compare two scenarios by zero-based index. The tool finds the first difference in predicted replies or outcomes, ignoring guesses about feelings. Only the step and field names are printed. Wording may differ even when the meaning is the same.
+
+案番号は0から。文の前後の空白を除いて比較します。手順数だけが違えば期間の見直しを促します。存在しない案、同じ番号、手順の番号ずれは終了コード2です。
+
 <details>
 <summary>本実装、1日の試作、来週まで待つ場合を比べる</summary>
 
@@ -73,18 +87,6 @@ uv run --isolated --python 3.11 --with jsonschema==4.26.0 python -B scripts/chec
 `--review` を付けると、別の案でも相手の反応とその後の状況が全手順で同じ場合に、比べる箇所を示します。文の前後の空白は無視します。同じ結果を見込む根拠があれば、無理に違いを作る必要はありません。
 
 同じ案の繰り返し、仮説が1通りだけの箇所、各案で最初にずれた手順番号、不明点が空の箇所も示します。これらの指摘は終了コードに影響しません。
-
-### 同じ「いいよ」から、別の結果を想像していないか
-
-```sh
-python3 scripts/check_output.py examples/proposal.json --fork 0 1
-```
-
-見本の最初の二案は1手目で返事も結果も分かれます。自分のファイルで試すときは、両案の返事を「いいよ」にそろえてみてください。結果だけが違うなら、「着手していい、という意味ですか。予算も決まりましたか」と、行動を変える条件を一つ確かめます。
-
-Compare two scenarios by zero-based index. The tool finds the first difference in predicted replies or outcomes, ignoring guesses about feelings. Only the step and field names are printed. Wording may differ even when the meaning is the same.
-
-案番号は0から。文の前後の空白を除いて比較します。手順数だけが違えば期間の見直しを促します。存在しない案、同じ番号、手順の番号ずれは終了コード2です。
 
 テストを実行するには次のコマンドを使います。
 
