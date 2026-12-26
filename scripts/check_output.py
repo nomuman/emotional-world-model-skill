@@ -60,11 +60,19 @@ def review(data):
             yield f"{field} repeats an explanation. Check the evidence for each alternative."
 
     actions = {}
+    predictions = {}
     for index, scenario in enumerate(data["scenarios"]):
         field = f"$.scenarios[{index}]"
         first = actions.setdefault(scenario["action"].strip(), index)
         if first != index:
             yield f"{field}.action repeats $.scenarios[{first}].action. Compare the consequences."
+        else:
+            prediction = tuple((step["likely_behavior"].strip(), step["world_state_update"].strip())
+                               for step in scenario["trajectory"])
+            match = predictions.setdefault(prediction, index)
+            if match != index:
+                yield (f"{field}.trajectory predicts the same behavior and outcome as "
+                       f"$.scenarios[{match}].trajectory. What would distinguish these actions?")
         for position, entry in enumerate(scenario["trajectory"]):
             if entry["step"] != position + 1:
                 yield f"{field}.trajectory[{position}].step should be {position + 1}. Renumber from here."

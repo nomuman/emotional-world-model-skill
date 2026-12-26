@@ -130,6 +130,25 @@ class CheckOutputTest(unittest.TestCase):
         self.assertIn("unknowns", result.stdout)
         self.assertNotIn(sample["facts"][0], result.stdout)
 
+    def test_review_flags_identical_predictions_only_for_distinct_actions(self):
+        sample = read_json("examples/proposal.json")
+        first, second, third = sample["scenarios"]
+        step = first["trajectory"][0]
+        step["likely_behavior"] = "private reply"
+        second["trajectory"] = [{**step, "likely_behavior": " private reply ",
+                                 "emotional_update": "another interpretation"}]
+        third["trajectory"] = [{**step, "world_state_update": "different outcome"}]
+        result = self.run_check(json.dumps(sample), "--review")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("$.scenarios[1].trajectory", result.stdout)
+        self.assertIn("$.scenarios[0].trajectory", result.stdout)
+        self.assertNotIn("$.scenarios[2].trajectory", result.stdout)
+        self.assertNotIn("private", result.stdout + result.stderr)
+        second["action"] = first["action"]
+        result = self.run_check(json.dumps(sample), "--review")
+        self.assertIn("$.scenarios[1].action repeats", result.stdout)
+        self.assertNotIn(".trajectory", result.stdout)
+
     def test_input_with_a_byte_order_mark_matches_a_plain_file(self):
         raw = json.dumps(read_json("examples/proposal.json"), ensure_ascii=False)
         plain = self.run_check(raw)
