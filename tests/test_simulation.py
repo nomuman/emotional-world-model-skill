@@ -3,6 +3,7 @@ import subprocess
 import sys
 import unittest
 from copy import deepcopy
+from itertools import permutations
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -148,6 +149,21 @@ class CheckOutputTest(unittest.TestCase):
         result = self.run_check(json.dumps(sample), "--review")
         self.assertIn("$.scenarios[1].action repeats", result.stdout)
         self.assertNotIn(".trajectory", result.stdout)
+
+    def test_review_compares_every_prediction_of_a_repeated_action_in_any_order(self):
+        sample = read_json("examples/proposal.json")
+        first, second, third = sample["scenarios"]
+        second["action"] = " " + first["action"] + " "
+        third["trajectory"] = deepcopy(second["trajectory"])
+        for order in permutations([first, second, third]):
+            sample["scenarios"] = order
+            result = self.run_check(json.dumps(sample), "--review")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.count("predicts the same"), 1)
+            self.assertEqual(result.stdout.count(".action repeats"), 1)
+            for index, scenario in enumerate(order):
+                path = f"$.scenarios[{index}].trajectory"
+                self.assertEqual(path in result.stdout, scenario is not first, result.stdout)
 
     def test_input_with_a_byte_order_mark_matches_a_plain_file(self):
         raw = json.dumps(read_json("examples/proposal.json"), ensure_ascii=False)
