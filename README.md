@@ -20,6 +20,14 @@ Compare two scenarios by zero-based index. The tool finds the first difference i
 
 案番号は0から。文の前後の空白を除いて比較します。手順数だけが違えば期間の見直しを促します。存在しない案、同じ番号、手順の番号ずれは終了コード2です。
 
+## 返事を一度だけ確かめるなら？
+
+上のコマンドの `--fork 0 1` を `--observe` に替えると、全案に共通する手順の中で、同じ反応を予測した最大グループがいちばん小さくなる最初の一手を探します。見本では1手目の `[0] [1] [2]`。最初の二案がどちらも「いいよ」なら `[0, 1] [2]` です。承認と試作で同じ返事が来ても、次にしてよいことは同じでしょうか。
+
+手順の時間軸をそろえて使います。長さが異なると最短の案より後の手順は比較せず、その範囲を表示します。前後の空白を除いた `likely_behavior` の文面だけを照合します。言い換えや相手の本心を判定したり、実行していない案の結果を確かめたりはできません。
+
+**One observation across all scenarios.** Use `--observe` to minimize the largest group of matching predicted replies. Ties go to the earliest shared step. Check whether differences in wording would change your decision. No replies are printed.
+
 <details>
 <summary>本実装、1日の試作、来週まで待つ場合を比べる</summary>
 
