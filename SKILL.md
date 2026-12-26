@@ -32,6 +32,12 @@ Start with a sentence they could use in the conversation. Give the decision that
 
 > “What will you decide once you know the number of days?” If the manager needs available capacity, bring this month's team calendar. If they are choosing between projects, estimate each one against the same scope.
 
+## Test the first fork
+
+Compare two paths side by side. Ignore guessed feelings for a moment. At the first different reply or practical consequence, ask what could be checked **before** committing. If the same reply leads to different consequences, name the missing condition. If neither differs, do not choose on the basis of inferred mood. A reply outside both predictions reopens the question.
+
+With simulation JSON, the optional offline helper `python3 scripts/check_output.py input.json --fork 0 1` locates the first textual difference in behavior or consequences. Check that the meaning actually differs. Align step lengths and time units first.
+
 ## Suggested sub-agent input
 
 ```json

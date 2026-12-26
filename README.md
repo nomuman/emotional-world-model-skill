@@ -74,6 +74,18 @@ uv run --isolated --python 3.11 --with jsonschema==4.26.0 python -B scripts/chec
 
 同じ案の繰り返し、仮説が1通りだけの箇所、各案で最初にずれた手順番号、不明点が空の箇所も示します。これらの指摘は終了コードに影響しません。
 
+### 同じ「いいよ」から、別の結果を想像していないか
+
+```sh
+python3 scripts/check_output.py examples/proposal.json --fork 0 1
+```
+
+見本の最初の二案は1手目で返事も結果も分かれます。自分のファイルで試すときは、両案の返事を「いいよ」にそろえてみてください。結果だけが違うなら、「着手していい、という意味ですか。予算も決まりましたか」と、行動を変える条件を一つ確かめます。
+
+Compare two scenarios by zero-based index. The tool finds the first difference in predicted replies or outcomes, ignoring guesses about feelings. Only the step and field names are printed. Wording may differ even when the meaning is the same.
+
+案番号は0から。文の前後の空白を除いて比較します。手順数だけが違えば期間の見直しを促します。存在しない案、同じ番号、手順の番号ずれは終了コード2です。
+
 テストを実行するには次のコマンドを使います。
 
 ```sh
