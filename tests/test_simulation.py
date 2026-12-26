@@ -238,3 +238,36 @@ class CheckOutputTest(unittest.TestCase):
                 self.assertNotIn("private", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
                 self.assertIn("JSON", result.stderr)
+
+    def test_observe_picks_the_earliest_smallest_worst_group_without_values(self):
+        sample = read_json("examples/proposal.json")
+        original = sample["scenarios"][0]["trajectory"][0]
+        for scenario, replies in zip(sample["scenarios"], ("aab", "abb", "bca")):
+            scenario["trajectory"] = [dict(original, step=i, likely_behavior=" private" + reply)
+                                      for i, reply in enumerate(replies, 1)]
+        # First step separates one pair. Step two separates all three.
+        result = self.run_check(json.dumps(sample), "--observe")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("step 2", result.stdout)
+        self.assertIn("[0] [1] [2]", result.stdout)
+        self.assertNotIn("private", result.stdout + result.stderr)
+        # If the third step also separates all three, still take the earlier step.
+        sample["scenarios"][1]["trajectory"][2]["likely_behavior"] = "privatec"
+        self.assertIn("step 2", self.run_check(json.dumps(sample), "--observe").stdout)
+
+    def test_observe_refuses_to_guess_from_outcomes_or_missing_steps(self):
+        sample = read_json("examples/proposal.json")
+        for scenario in sample["scenarios"]:
+            scenario["trajectory"][0]["likely_behavior"] = "private "
+        first = sample["scenarios"][0]["trajectory"]
+        first[0]["likely_behavior"] = " private"
+        first.append(dict(first[0], step=2, likely_behavior="private2"))
+        result = self.run_check(json.dumps(sample), "--observe")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("No split", result.stdout)
+        self.assertIn("1 shared step", result.stdout)
+        self.assertNotIn("private", result.stdout)
+        first[1]["step"] = 3
+        self.assertEqual(self.run_check(json.dumps(sample), "--observe").returncode, 2)
+        sample["scenarios"] = sample["scenarios"][1:2]
+        self.assertEqual(self.run_check(json.dumps(sample), "--observe").returncode, 2)

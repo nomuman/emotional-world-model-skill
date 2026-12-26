@@ -36,7 +36,7 @@ Start with a sentence they could use in the conversation. Give the decision that
 
 Compare two paths side by side. Ignore guessed feelings for a moment. At the first different reply or practical consequence, ask what could be checked **before** committing. If the same reply leads to different consequences, name the missing condition. If neither differs, do not choose on the basis of inferred mood. A reply outside both predictions reopens the question.
 
-With Python 3.11 and `jsonschema==4.26.0` installed in the active environment, the optional offline helper `python3 scripts/check_output.py input.json --fork 0 1` locates the first textual difference in behavior or consequences. Check that the meaning actually differs. Align step lengths and time units first.
+With Python 3.11 and `jsonschema==4.26.0` installed in the active environment, the optional offline helper `python3 scripts/check_output.py input.json --fork 0 1` locates the first textual difference in behavior or consequences. Check that the meaning actually differs. Align step lengths and time units first. For three or more options, try `--observe` to find the shared step with the smallest largest group of identical predicted replies. Ask which distinction matters before acting.
 
 ## Suggested sub-agent input
 

@@ -102,6 +102,35 @@ def first_fork(scenarios, left, right):
     return "No observable difference in the text. What evidence could change your next move?"
 
 
+def observation(scenarios):
+    """Pick one shared step by the largest group of identical predicted replies."""
+    if len(scenarios) < 2:
+        raise InputProblem("Choose at least two scenarios to compare.")
+    paths = [s["trajectory"] for s in scenarios]
+    if any(step["step"] != n for path in paths for n, step in enumerate(path, 1)):
+        raise InputProblem("Renumber every trajectory from step 1 before comparing.")
+    horizon = min(map(len, paths))
+    best_size = len(paths)
+    split = None
+    for n, steps in enumerate(zip(*paths), 1):
+        groups = {}
+        for i, item in enumerate(steps):
+            groups.setdefault(item["likely_behavior"].strip(), []).append(i)
+        worst = max(map(len, groups.values()))
+        if worst < best_size:
+            best_size = worst
+            split = n, list(groups.values())
+
+    scope = f"{horizon} shared step{'s' if horizon != 1 else ''}."
+    if split is None:
+        return f"No split by predicted reply across {scope} What else could you observe?"
+    n, groups = split
+    indexes = " ".join(map(str, groups))
+    return (f"Compare replies at step {n} across {scope} "
+            f"Groups by wording: {indexes}. Largest group: {best_size}. "
+            "Would these replies actually lead to different decisions?")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("input", help="JSON file or - for standard input")
@@ -109,6 +138,8 @@ def main():
                         help="flag repeated options, missing comparisons and step order without printing input values")
     parser.add_argument("--fork", type=int, nargs=2, metavar=("LEFT", "RIGHT"),
                         help="find the first difference in predicted behavior or outcome (zero-based indexes)")
+    parser.add_argument("--observe", action="store_true",
+                        help="find one shared step that best separates scenarios by predicted reply text")
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read() if args.input == "-" else Path(args.input).read_bytes()
@@ -130,14 +161,18 @@ def main():
         for issue in issues:
             print(issue, file=sys.stderr)
         return 1
-    if args.fork:
-        try:
+    try:
+        if args.fork:
             fork = first_fork(data["scenarios"], *args.fork)
-        except InputProblem as error:
-            parser.exit(2, f"{error}\n")
+        if args.observe:
+            split = observation(data["scenarios"])
+    except InputProblem as error:
+        parser.exit(2, f"{error}\n")
     print(f"Valid format. Checked {len(data['scenarios'])} scenarios.")
     if args.fork:
         print(fork)
+    if args.observe:
+        print(split)
     if args.review:
         for issue in review(data):
             print(f"Review {issue}")
