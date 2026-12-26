@@ -57,6 +57,41 @@ class CheckOutputTest(unittest.TestCase):
             input=payload, text=True, capture_output=True, timeout=15,
         )
 
+    def test_fork_separates_a_shared_reply_from_a_different_result(self):
+        sample = read_json("examples/proposal.json")
+        left, right = sample["scenarios"][:2]
+        first = dict(left["trajectory"][0], likely_behavior="private", emotional_update="private")
+        left["trajectory"] = [first, dict(first, step=2)]
+        right["trajectory"] = [
+            dict(first, likely_behavior=" private ", emotional_update="unsure", world_state_update="private"),
+            dict(first, likely_behavior="different", step=2),
+        ]
+        result = self.run_check(json.dumps(sample), "--fork", "0", "1")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("step 1", result.stdout)
+        self.assertIn("world_state_update", result.stdout)
+        self.assertIn("same reply", result.stdout)
+        self.assertNotIn("private", result.stdout + result.stderr)
+
+    def test_fork_checks_order_horizon_and_internal_changes(self):
+        sample = read_json("examples/proposal.json")
+        left, right = sample["scenarios"][:2]
+        def compare(*pair):
+            return self.run_check(json.dumps(sample), "--fork", *pair)
+        for pair in (("1", "1"), ("-1", "0"), ("0", "3")):
+            self.assertEqual(compare(*pair).returncode, 2)
+        first = left["trajectory"][0]
+        right["trajectory"] = [dict(first, emotional_update="unsure")]
+        self.assertIn("No observable", compare("1", "0").stdout)
+        right["trajectory"].append(dict(first, step=2))
+        self.assertIn("horizons", compare("0", "1").stdout)
+        left["trajectory"].append(dict(first, step=2, likely_behavior="different"))
+        result = compare("1", "0")
+        self.assertIn("step 2", result.stdout)
+        self.assertIn("likely_behavior", result.stdout)
+        right["trajectory"][1]["step"] = 4
+        self.assertEqual(compare("0", "1").returncode, 2)
+
     def test_valid_stdin_reports_counts(self):
         example = read_json("examples/proposal.json")
         result = self.run_check(json.dumps(example))
